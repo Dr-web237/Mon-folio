@@ -1,0 +1,86 @@
+---
+import { site } from '@/config/site';
+import Icon from './Icon.astro';
+import StatusBadge from './StatusBadge.astro';
+
+const pipeline = [
+  { step: 'gitleaks detect', result: 'no leaks found', tone: 'text-ok' },
+  { step: 'trivy fs --severity CRITICAL', result: '0 critical', tone: 'text-ok' },
+  { step: 'terraform validate', result: 'success', tone: 'text-ok' },
+  { step: 'argocd app sync', result: 'Synced · Healthy', tone: 'text-info' },
+];
+---
+
+<section class="relative overflow-hidden border-b border-ink-700/70">
+  <div class="bg-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <div
+    class="pointer-events-none absolute -top-40 left-1/2 h-80 w-[48rem] -translate-x-1/2 rounded-full bg-ok/10 blur-3xl"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div class="relative mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 md:py-28 lg:grid-cols-[1.25fr_1fr] lg:items-center">
+    <div>
+      <StatusBadge label={site.availability} />
+
+      <h1 class="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+        {site.name}
+      </h1>
+      <p class="mt-4 font-mono text-base text-info sm:text-lg">
+        <span class="text-ink-400">$</span>
+        {site.title}
+      </p>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
+        {site.tagline} I treat security as a pipeline stage, not an afterthought: secrets, dependencies, images and infrastructure
+        code are scanned before anything reaches production.
+      </p>
+      <p class="mt-4 flex items-center gap-2 font-mono text-sm text-ink-400">
+        <Icon name="pin" class="size-4 text-ink-400" />
+        {site.location} · Remote-first · UTC+2
+      </p>
+
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/projects" class="btn btn-primary">
+          View Projects <Icon name="arrowRight" />
+        </a>
+        <a href={site.links.resume} class="btn btn-ghost" download>
+          <Icon name="download" /> Resume
+        </a>
+        <a href={site.links.github} class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
+          <Icon name="github" /> GitHub
+        </a>
+        <a href={site.links.linkedin} class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
+          <Icon name="linkedin" /> LinkedIn
+        </a>
+        <a href={site.links.whatsapp} class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
+          <Icon name="whatsapp" /> WhatsApp
+        </a>
+      </div>
+    </div>
+
+    <!-- Decorative terminal: a pipeline run summary -->
+    <div class="panel overflow-hidden shadow-2xl shadow-black/40" aria-label="Example pipeline run" role="img">
+      <div class="flex items-center gap-2 border-b border-ink-700 px-4 py-3">
+        <span class="size-3 rounded-full bg-crit/70"></span>
+        <span class="size-3 rounded-full bg-warn/70"></span>
+        <span class="size-3 rounded-full bg-ok/70"></span>
+        <span class="ml-3 font-mono text-xs text-ink-400">ci-sec-deploy.yml — sample run</span>
+      </div>
+      <ol class="space-y-3 p-5 font-mono text-[13px] leading-relaxed">
+        {
+          pipeline.map((p) => (
+            <li>
+              <p class="text-ink-300">
+                <span class="text-ok">➜</span> {p.step}
+              </p>
+              <p class:list={['pl-4', p.tone]}>✓ {p.result}</p>
+            </li>
+          ))
+        }
+        <li class="pt-2 text-ink-400">
+          deploy → <span class="text-ok">production</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,81 @@
+---
+/**
+ * Renders every <pre class="mermaid"> on the page.
+ * Include this component only on pages that contain diagrams: Mermaid (~600 KB) is
+ * code-split and lazy-loaded via dynamic import, so the rest of the site ships zero JS.
+ */
+---
+
+<noscript>
+  <style is:inline>
+    pre.mermaid:not([data-processed]),
+    pre:has(> code.language-mermaid) {
+      opacity: 1 !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  // Markdown ```mermaid fences are emitted as <pre><code class="language-mermaid">;
+  // normalise them into the <pre class="mermaid"> shape Mermaid expects.
+  document.querySelectorAll<HTMLElement>('pre > code.language-mermaid').forEach((code) => {
+    const pre = code.parentElement as HTMLElement;
+    const figure = document.createElement('figure');
+    figure.className = 'mermaid-figure not-prose';
+    const target = document.createElement('pre');
+    target.className = 'mermaid';
+    target.textContent = code.textContent ?? '';
+    figure.append(target);
+    pre.replaceWith(figure);
+  });
+
+  const nodes = document.querySelectorAll<HTMLElement>('pre.mermaid');
+
+  if (nodes.length > 0) {
+    const { default: mermaid } = await import('mermaid');
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      fontFamily: '"JetBrains Mono Variable", ui-monospace, monospace',
+      themeVariables: {
+        darkMode: true,
+        background: '#0f1422',
+        primaryColor: '#131a2a',
+        primaryBorderColor: '#34d399',
+        primaryTextColor: '#e2e8f4',
+        secondaryColor: '#0f2a2e',
+        secondaryBorderColor: '#22d3ee',
+        tertiaryColor: '#1c2438',
+        tertiaryBorderColor: '#2a3550',
+        lineColor: '#7d8aa8',
+        textColor: '#e2e8f4',
+        mainBkg: '#131a2a',
+        nodeBorder: '#34d399',
+        clusterBkg: '#0b0f19',
+        clusterBorder: '#2a3550',
+        titleColor: '#a3aec6',
+        edgeLabelBackground: '#0b0f19',
+        actorBkg: '#131a2a',
+        actorBorder: '#22d3ee',
+        actorTextColor: '#e2e8f4',
+        signalColor: '#a3aec6',
+        signalTextColor: '#e2e8f4',
+        noteBkgColor: '#1c2438',
+        noteTextColor: '#e2e8f4',
+        noteBorderColor: '#fbbf24',
+        fontSize: '13px',
+      },
+      flowchart: { curve: 'basis', htmlLabels: true, padding: 12 },
+    });
+
+    try {
+      await mermaid.run({ nodes: Array.from(nodes) });
+    } catch (error) {
+      // Leave the diagram source visible if a diagram fails to parse.
+      nodes.forEach((n) => n.setAttribute('data-processed', 'error'));
+      console.error('[mermaid] render failed', error);
+    }
+  }
+</script>

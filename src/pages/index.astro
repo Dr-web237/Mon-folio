@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/Hero.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import StackGrid from '@/components/StackGrid.astro';
+import Contact from '@/components/Contact.astro';
+import Icon from '@/components/Icon.astro';
+import { getFeaturedProjects } from '@/lib/projects';
+
+// Only `featured: true` projects, sorted by `order` then newest `publishDate` (max 4).
+const featured = await getFeaturedProjects();
+
+const principles = [
+  { k: 'shift-left', v: 'Secrets, dependencies, images and IaC are scanned on every pull request — not after an incident.' },
+  { k: 'everything-as-code', v: 'Infrastructure, pipelines, policies and dashboards live in Git, reviewed like application code.' },
+  { k: 'least-privilege', v: 'Scoped IAM roles, OIDC instead of static keys, non-root containers, default-deny networking.' },
+  { k: 'observable-by-default', v: 'If it runs in production, it exports metrics, logs and alerts someone can act on.' },
+];
+---
+
+<BaseLayout>
+  <Hero />
+
+  <!-- Engineering principles -->
+  <section class="border-b border-ink-700/70" aria-labelledby="principles-title">
+    <div class="mx-auto max-w-6xl px-5 py-16 sm:px-8">
+      <h2 id="principles-title" class="sr-only">Engineering principles</h2>
+      <dl class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          principles.map((p) => (
+            <div>
+              <dt class="font-mono text-sm text-ok">#{p.k}</dt>
+              <dd class="mt-2 text-sm leading-relaxed text-ink-300">{p.v}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <!-- Featured case studies -->
+  <section id="projects" class="scroll-mt-20 border-b border-ink-700/70">
+    <div class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="section-label">// featured case studies</p>
+          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">Engineering Case Studies</h2>
+          <p class="mt-3 max-w-2xl text-ink-300">
+            Production-grade infrastructure, delivery and security work — each documented like a design review: the problem, the
+            architecture, the security controls and the measurable outcome.
+          </p>
+        </div>
+        <a href="/projects" class="flex items-center gap-1.5 font-mono text-sm text-info hover:underline">
+          All projects <Icon name="arrowRight" />
+        </a>
+      </div>
+
+      <div class:list={['mt-10 grid gap-5 md:grid-cols-2', featured.length === 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3']}>
+        {featured.map((project) => <ProjectCard project={project} />)}
+      </div>
+    </div>
+  </section>
+
+  <StackGrid />
+  <Contact />
+</BaseLayout>

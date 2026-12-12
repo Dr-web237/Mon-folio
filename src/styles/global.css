@@ -1,0 +1,139 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* ------------------------------------------------------------------ */
+/*  Design tokens — "Engineering / Terminal Dark Mode"                 */
+/* ------------------------------------------------------------------ */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink-950: #070a12;
+  --color-ink-900: #0b0f19; /* page background */
+  --color-ink-850: #0f1422;
+  --color-ink-800: #131a2a; /* card surface */
+  --color-ink-700: #1c2438; /* borders */
+  --color-ink-600: #2a3550;
+  --color-ink-400: #7d8aa8; /* muted text */
+  --color-ink-300: #a3aec6;
+  --color-ink-100: #e2e8f4; /* primary text */
+
+  --color-ok: #34d399; /* emerald-400 */
+  --color-info: #22d3ee; /* cyan-400 */
+  --color-warn: #fbbf24;
+  --color-crit: #f87171;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ink-900 text-ink-100 font-sans antialiased;
+  }
+  ::selection {
+    @apply bg-ok/30 text-white;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-info;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Subtle engineering grid behind the hero */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(28 36 56 / 0.55) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(28 36 56 / 0.55) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 40%, transparent 100%);
+  }
+
+  .panel {
+    @apply rounded-xl border border-ink-700 bg-ink-800/60 backdrop-blur-sm;
+  }
+
+  .section-label {
+    @apply font-mono text-xs tracking-widest text-ok uppercase;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 font-mono text-sm transition-colors duration-150;
+  }
+  .btn-primary {
+    @apply border-ok/60 bg-ok/10 text-ok hover:bg-ok/20;
+  }
+  .btn-ghost {
+    @apply border-ink-700 bg-ink-850 text-ink-100 hover:border-ink-600 hover:bg-ink-800;
+  }
+
+  /* Category filter on /projects (state driven by aria-pressed) */
+  .filter-btn {
+    @apply inline-flex items-center rounded-lg border border-ink-700 bg-ink-850 px-3 py-1.5 font-mono text-xs text-ink-300 transition-colors duration-150 hover:border-ink-600 hover:text-ink-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ok disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:border-ok/60 aria-pressed:bg-ok/10 aria-pressed:text-ok;
+  }
+
+  .tag {
+    @apply inline-flex items-center rounded-md border border-ink-700 bg-ink-850 px-2 py-0.5 font-mono text-[11px] text-ink-300;
+  }
+
+  .pulse-dot {
+    @apply relative inline-flex size-2 rounded-full bg-ok;
+  }
+  .pulse-dot::after {
+    content: '';
+    @apply absolute inset-0 rounded-full bg-ok;
+    animation: ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .mermaid-figure {
+    @apply my-8 overflow-x-auto rounded-xl border border-ink-700 bg-ink-850 p-6;
+  }
+  .mermaid-figure pre.mermaid {
+    @apply m-0 flex justify-center bg-transparent font-mono text-xs text-ink-400;
+  }
+  /* Hide raw diagram source until Mermaid renders it; <noscript> in the layout restores it. */
+  pre.mermaid:not([data-processed]),
+  pre:has(> code.language-mermaid) {
+    opacity: 0;
+  }
+  /* Error state: keep the diagram source readable. */
+  pre.mermaid[data-processed='error'] {
+    @apply justify-start whitespace-pre text-left;
+  }
+  pre.mermaid[data-processed] {
+    opacity: 1;
+    transition: opacity 200ms ease-out;
+  }
+}
+
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Long-form typography: prose-* modifiers are applied in markup (see components/Prose.astro). */
+.prose-terminal pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}

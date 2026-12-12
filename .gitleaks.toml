@@ -1,0 +1,12 @@
+# Gitleaks configuration — extends the default ruleset.
+# Add narrowly-scoped allowlist entries here (with a justification) rather than disabling rules.
+title = "andre-devops-portfolio gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated / vendored files that cannot contain real secrets"
+paths = [
+  '''package-lock\.json''',
+]

@@ -1,0 +1,194 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Prose from '@/components/Prose.astro';
+import Icon from '@/components/Icon.astro';
+
+const pipelineDiagram = `flowchart LR
+  dev([Developer]) -->|git push / PR| gh[(GitHub<br/>main)]
+
+  subgraph CI["GitHub Actions · ci-sec-deploy.yml"]
+    direction LR
+    s1["1 · Secret scan<br/>Gitleaks"]
+    s2["2 · Vuln & misconfig scan<br/>Trivy fs · fail on CRITICAL"]
+    s3["3 · Type-check & build<br/>astro check · astro build"]
+    s4["Container scan<br/>Docker build · Trivy image"]
+    s1 --> s2 --> s3 --> s4
+  end
+
+  gh --> s1
+  s2 -. SARIF .-> sec[[GitHub Code Scanning]]
+  s3 -->|dist/ artifact| gate{"push to main<br/>+ env approval?"}
+  s4 --> gate
+  gate -->|yes| deploy["4 · Deploy<br/>Cloudflare Pages"]
+  gate -->|no · PR| stop([checks reported on PR])
+  deploy --> cdn(("Global CDN<br/>edge cache + TLS"))
+  cdn --> user([Recruiter / Client])`;
+
+const runtimeDiagram = `flowchart TB
+  subgraph Static["Static build output (dist/)"]
+    html[Pre-rendered HTML]
+    css[Hashed CSS / fonts]
+    js["Lazy JS chunk<br/>(Mermaid, diagram pages only)"]
+  end
+  Static --> A["Option A · Cloudflare Pages / Vercel<br/>_headers → CSP, HSTS, etc."]
+  Static --> B["Option B · AWS S3 + CloudFront<br/>OAC · private bucket"]
+  Static --> C["Option C · Container<br/>nginx-unprivileged · UID 101 · port 8080"]`;
+
+const decisions = [
+  ['Framework', 'Astro (SSG)', 'Pre-rendered HTML; zero JS by default. Nothing to patch at runtime, no server to attack.'],
+  ['Styling', 'Tailwind CSS v4', 'Design tokens in CSS, purged output; a few KB of CSS total.'],
+  ['Content', 'Content Collections + Zod', 'Case-study front-matter is schema-validated: bad data fails the build, not production.'],
+  ['Diagrams', 'Mermaid.js (lazy)', 'Diagrams-as-code in Markdown, reviewed in PRs; loaded only on pages that need it.'],
+  ['Fonts', 'Self-hosted (@fontsource)', 'No third-party font CDN → no tracking, simpler CSP, fewer DNS lookups.'],
+  ['Hosting', 'CDN edge (Cloudflare Pages)', 'Global latency, free TLS, immutable deploys with instant rollback.'],
+  ['Container', 'Multi-stage → nginx-unprivileged', 'Runs as non-root on 8080, read-only friendly, tiny attack surface.'],
+];
+
+const controls = [
+  ['Secret leakage', 'Gitleaks scans full Git history on every push and PR.'],
+  ['Vulnerable dependencies', 'Trivy scans package-lock.json; any CRITICAL CVE fails the pipeline.'],
+  ['Insecure Dockerfile', 'Trivy misconfiguration scanner checks the Dockerfile on every run.'],
+  ['Vulnerable base image', 'The built image is scanned by Trivy before it can be published.'],
+  ['Supply-chain tampering in CI', 'Every third-party Action is pinned to a full commit SHA; Dependabot proposes updates.'],
+  ['Over-privileged CI token', 'Workflow defaults to `contents: read`; jobs request extra scopes explicitly.'],
+  ['Unreviewed production deploys', 'Deploy job runs only on `main` and is bound to a protected `production` environment.'],
+  ['XSS / clickjacking', 'Strict Content-Security-Policy, `frame-ancestors none`, `X-Content-Type-Options`, HSTS.'],
+];
+---
+
+<BaseLayout
+  title="How This Portfolio Is Built & Secured"
+  description="This portfolio treated as a DevSecOps project: architecture, CI/CD security pipeline, hardening decisions and deployment workflow."
+  mermaid
+>
+  <section class="relative overflow-hidden border-b border-ink-700/70">
+    <div class="bg-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <div class="relative mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-20">
+      <p class="section-label">// meta-architecture</p>
+      <h1 class="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+        How This Portfolio Is Built &amp; Secured
+      </h1>
+      <p class="mt-5 max-w-2xl text-lg text-ink-300">
+        A personal site is a small system — but it is still a system. I built and ship this one with the same practices I apply to
+        production infrastructure: everything as code, security gates in CI, immutable artifacts and least privilege.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-2 font-mono text-xs">
+        <span class="tag">SSG · 0 KB JS on most pages</span>
+        <span class="tag">Gitleaks</span>
+        <span class="tag">Trivy</span>
+        <span class="tag">SHA-pinned Actions</span>
+        <span class="tag">non-root container</span>
+        <span class="tag">strict CSP</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-4xl px-5 py-14 sm:px-8">
+    <Prose>
+      <h2 id="pipeline">The delivery pipeline</h2>
+      <p>
+        Every <code>git push</code> and pull request to <code>main</code> runs <code>.github/workflows/ci-sec-deploy.yml</code>.
+        Security checks run <em>before</em> the build, so a leaked credential or a critical CVE never produces a deployable artifact.
+        Pull requests get the full set of checks but never deploy.
+      </p>
+
+      <figure class="mermaid-figure not-prose"><pre class="mermaid" set:text={pipelineDiagram} /></figure>
+
+      <ol>
+        <li>
+          <strong>Secret scanning — Gitleaks.</strong> Scans the entire Git history (<code>fetch-depth: 0</code>), not just the
+          latest diff, because a secret deleted in a later commit is still leaked.
+        </li>
+        <li>
+          <strong>Vulnerability &amp; misconfiguration scanning — Trivy.</strong> Scans the lockfile and the Dockerfile. The
+          gate is intentionally strict: any <code>CRITICAL</code> finding with a known fix fails the run. A non-blocking
+          <code>HIGH,CRITICAL</code> report is uploaded as SARIF to GitHub Code Scanning for triage.
+        </li>
+        <li>
+          <strong>Type-check &amp; build.</strong> <code>astro check</code> validates TypeScript and content-collection schemas;
+          <code>astro build</code> produces the static <code>dist/</code> artifact that is promoted unchanged to production.
+        </li>
+        <li>
+          <strong>Container build &amp; image scan.</strong> The hardened Nginx image is built with Buildx and scanned by Trivy,
+          proving the container path stays shippable.
+        </li>
+        <li>
+          <strong>Deploy.</strong> Only on <code>main</code>, only after every gate passes, and only through a protected GitHub
+          <code>production</code> environment that holds the deploy credentials.
+        </li>
+      </ol>
+
+      <h2 id="runtime">Runtime &amp; hosting options</h2>
+      <p>
+        Because the output is plain static files, hosting is a deployment detail rather than an architectural constraint. The same
+        artifact can be served from three targets:
+      </p>
+
+      <figure class="mermaid-figure not-prose"><pre class="mermaid" set:text={runtimeDiagram} /></figure>
+
+      <h2 id="decisions">Engineering decisions</h2>
+      <div class="not-prose overflow-x-auto rounded-xl border border-ink-700">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-ink-850 font-mono text-xs text-ink-400 uppercase">
+            <tr><th class="px-4 py-3">Concern</th><th class="px-4 py-3">Choice</th><th class="px-4 py-3">Why</th></tr>
+          </thead>
+          <tbody class="divide-y divide-ink-700">
+            {
+              decisions.map(([concern, choice, why]) => (
+                <tr>
+                  <td class="px-4 py-3 font-mono text-xs text-ink-400">{concern}</td>
+                  <td class="px-4 py-3 font-medium whitespace-nowrap text-ink-100">{choice}</td>
+                  <td class="px-4 py-3 text-ink-300">{why}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="threat-model">Threat model → controls</h2>
+      <p>A static site removes whole classes of risk (no database, no server-side code, no sessions). What remains is mostly the
+        <strong>supply chain</strong> and the <strong>browser</strong>:
+      </p>
+      <div class="not-prose overflow-x-auto rounded-xl border border-ink-700">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-ink-850 font-mono text-xs text-ink-400 uppercase">
+            <tr><th class="px-4 py-3">Threat</th><th class="px-4 py-3">Control</th></tr>
+          </thead>
+          <tbody class="divide-y divide-ink-700">
+            {
+              controls.map(([threat, control]) => (
+                <tr>
+                  <td class="px-4 py-3 font-medium whitespace-nowrap text-ink-100">{threat}</td>
+                  <td class="px-4 py-3 text-ink-300">{control}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="container">Hardened container</h2>
+      <p>
+        The <code>Dockerfile</code> is multi-stage: a Node stage runs <code>npm ci</code> and the build, and only the static
+        <code>dist/</code> output is copied into <code>nginxinc/nginx-unprivileged</code>. The final image contains no Node.js, no
+        source code and no package manager cache; it runs as UID 101 on port 8080 and ships the same security headers as the CDN.
+      </p>
+      <pre><code>docker build -t andre-portfolio .
+docker run --rm -p 8080:8080 --read-only --tmpfs /tmp andre-portfolio</code></pre>
+
+      <h2 id="next">What I would add at scale</h2>
+      <ul>
+        <li>SBOM generation (Syft / Trivy CycloneDX) and image signing with Cosign + keyless OIDC.</li>
+        <li>Lighthouse CI budgets and link checking as additional quality gates.</li>
+        <li>DAST (OWASP ZAP baseline) against the preview deployment of each pull request.</li>
+        <li>Synthetic uptime checks and Core Web Vitals reporting into Grafana.</li>
+      </ul>
+    </Prose>
+
+    <div class="mt-14 flex flex-wrap gap-3">
+      <a href="/projects" class="btn btn-primary">See the case studies <Icon name="arrowRight" /></a>
+      <a href="/#contact" class="btn btn-ghost">Get in touch</a>
+    </div>
+  </div>
+</BaseLayout>

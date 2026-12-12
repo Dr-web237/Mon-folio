@@ -1,0 +1,15 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 — Not Found" description="The requested page could not be found.">
+  <section class="mx-auto flex max-w-3xl flex-col items-start px-5 py-28 sm:px-8">
+    <p class="font-mono text-sm text-crit">HTTP/2 404 Not Found</p>
+    <h1 class="mt-4 text-4xl font-semibold tracking-tight text-white">This route isn't deployed.</h1>
+    <p class="mt-4 font-mono text-sm text-ink-400">
+      <span class="text-ok">$</span> kubectl get page {Astro.url.pathname}<br />
+      Error from server (NotFound): page "{Astro.url.pathname}" not found
+    </p>
+    <a href="/" class="btn btn-primary mt-10">cd ~</a>
+  </section>
+</BaseLayout>

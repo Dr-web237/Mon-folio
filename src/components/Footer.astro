@@ -1,0 +1,16 @@
+---
+import { site } from '@/config/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-ink-700/70">
+  <div
+    class="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 font-mono text-xs text-ink-400 sm:flex-row sm:items-center sm:justify-between sm:px-8"
+  >
+    <p>© {year} {site.name}. Built with Astro · Tailwind CSS · shipped through a DevSecOps pipeline.</p>
+    <p class="flex items-center gap-4">
+      <a href="/architecture" class="hover:text-ink-100">How this site is built →</a>
+      <span class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-ok" aria-hidden="true"></span>all checks passing</span>
+    </p>
+  </div>
+</footer>

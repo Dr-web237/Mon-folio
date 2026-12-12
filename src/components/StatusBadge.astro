@@ -1,0 +1,19 @@
+---
+interface Props {
+  label: string;
+  tone?: 'ok' | 'info' | 'warn';
+  pulse?: boolean;
+}
+const { label, tone = 'ok', pulse = true } = Astro.props;
+const tones = {
+  ok: 'border-ok/40 bg-ok/10 text-ok',
+  info: 'border-info/40 bg-info/10 text-info',
+  warn: 'border-warn/40 bg-warn/10 text-warn',
+} as const;
+const dots = { ok: 'bg-ok', info: 'bg-info', warn: 'bg-warn' } as const;
+---
+
+<span class:list={['inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs', tones[tone]]}>
+  {pulse ? <span class="pulse-dot" aria-hidden="true" /> : <span class:list={['size-2 rounded-full', dots[tone]]} aria-hidden="true" />}
+  {label}
+</span>
